@@ -77,10 +77,10 @@ cron.schedule('*/15 * * * *', () => {
     const target = new Date(`${task.date}T${task.time}`);
     const diffHours = (target - now) / 36e5;
 
-    if (diffHours <= 12 && diffHours > 0) {
+    if (diffHours <= 3 && diffHours > 0) {
       bot.sendMessage(
         task.chatId,
-        `Eslatma: "${task.title}" vazifasi ${task.date} kuni soat ${task.time} da rejalashtirilgan (12 soatdan kam qoldi).`
+        `Eslatma: "${task.title}" vazifasi ${task.date} kuni soat ${task.time} da rejalashtirilgan (3 soatdan kam qoldi).`
       ).catch(() => {});
       task.reminded12h = true;
       changed = true;
