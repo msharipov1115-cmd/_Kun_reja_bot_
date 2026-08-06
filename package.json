@@ -1,0 +1,15 @@
+{
+  "name": "kun-reja-bot",
+  "version": "1.0.0",
+  "description": "Kunlik vazifa taxtasi + Telegram Mini App + 12 soat oldin eslatma boti",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "node-telegram-bot-api": "^0.66.0",
+    "node-cron": "^3.0.3",
+    "dotenv": "^16.4.5"
+  }
+}
