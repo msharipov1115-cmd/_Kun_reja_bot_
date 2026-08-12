@@ -19,6 +19,7 @@ function writeTasks(data) { fs.writeFileSync(TASKS_FILE, JSON.stringify(data, nu
 let bot = null;
 if (BOT_TOKEN) {
   bot = new TelegramBot(BOT_TOKEN, { polling: true });
+  console.log('Bot ishga tushdi, token mavjud.');
 
   bot.onText(/\/start/, (msg) => {
     const opts = PUBLIC_URL
@@ -26,8 +27,12 @@ if (BOT_TOKEN) {
       : {};
     bot.sendMessage(msg.chat.id, 'Xush kelibsiz! Kunlik vazifa taxtasini ochish uchun tugmani bosing.', opts);
   });
+
+  bot.on('polling_error', (err) => {
+    console.error('Polling xatosi:', err.message);
+  });
 } else {
-  console.warn('BOT_TOKEN topilmadi — .env faylini tekshiring. Bot ishga tushmadi, faqat server ishlaydi.');
+  console.warn('BOT_TOKEN topilmadi.');
 }
 
 const app = express();
@@ -55,6 +60,7 @@ app.post('/api/tasks', (req, res) => {
 
   if (existingIdx >= 0) tasks[existingIdx] = task; else tasks.push(task);
   writeTasks(tasks);
+  console.log('Vazifa saqlandi:', task.title, '| chatId:', task.chatId);
   res.json(task);
 });
 
@@ -64,6 +70,21 @@ app.delete('/api/tasks/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/test-send', async (req, res) => {
+  const { chatId } = req.body;
+  if (!bot) return res.status(500).json({ ok: false, error: 'Bot ishga tushmagan (BOT_TOKEN yo\'q)' });
+  if (!chatId) return res.status(400).json({ ok: false, error: 'chatId topilmadi' });
+
+  try {
+    await bot.sendMessage(chatId, 'Bu sinov xabari. Agar shuni ko\'ryapsiz, eslatma tizimi ishlaydi.');
+    console.log('Sinov xabari muvaffaqiyatli yuborildi:', chatId);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Sinov xabari xatosi:', err.message);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 app.listen(PORT, () => console.log(`Server ${PORT}-portda ishga tushdi`));
 
 cron.schedule('*/15 * * * *', () => {
@@ -71,6 +92,7 @@ cron.schedule('*/15 * * * *', () => {
   const tasks = readTasks();
   const now = new Date();
   let changed = false;
+  console.log('Cron ishga tushdi, vazifalar soni:', tasks.length);
 
   tasks.forEach(task => {
     if (task.done || task.reminded12h || !task.date || !task.time || !task.chatId) return;
@@ -81,7 +103,11 @@ cron.schedule('*/15 * * * *', () => {
       bot.sendMessage(
         task.chatId,
         `Eslatma: "${task.title}" vazifasi ${task.date} kuni soat ${task.time} da rejalashtirilgan (3 soatdan kam qoldi).`
-      ).catch(() => {});
+      ).then(() => {
+        console.log('Eslatma yuborildi:', task.title);
+      }).catch((err) => {
+        console.error('Eslatma yuborishda xato:', task.title, '-', err.message);
+      });
       task.reminded12h = true;
       changed = true;
     }
